@@ -1,12 +1,14 @@
 """The agent loop as a LangGraph state machine.
 
-reproduce -> plan -> code -> verify --(tests pass or out of attempts)--> finalize
-                       ^         |
-                       +---------+ (tests still failing)
+reproduce -> plan -> code -> verify --(tests pass)--> critic --(approved or out of attempts)--> finalize
+                       ^        |                       |
+                       |   (tests fail)            (rejected)
+                       +--------+-----------------------+
 """
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from pathlib import Path
 from typing import TypedDict
@@ -32,8 +34,32 @@ class AgentState(TypedDict, total=False):
     coder_notes: str
     test_passed: bool
     test_output: str
+    critic_approved: bool
+    critic_feedback: str
     status: str
     diff: str
+
+
+def parse_critic_verdict(text: str) -> tuple[bool, str]:
+    """Parse an APPROVE / REJECT verdict from the critic LLM reply."""
+    stripped = text.strip()
+    lines = [line.strip() for line in stripped.splitlines() if line.strip()]
+    if lines:
+        first = lines[0].strip("*` ")
+        upper = first.upper()
+        if upper.startswith("APPROVE"):
+            return True, stripped
+        if upper.startswith("REJECT"):
+            reason = re.sub(r"^REJECT\s*:?\s*", "", first, flags=re.IGNORECASE).strip()
+            if not reason and len(lines) > 1:
+                reason = " ".join(lines[1:]).strip()
+            return False, reason or stripped
+
+    if re.search(r"\bREJECT\b", stripped, re.IGNORECASE):
+        return False, stripped
+    if re.search(r"\bAPPROVE\b", stripped, re.IGNORECASE):
+        return True, stripped
+    return False, f"Unclear critic verdict: {stripped[:200]}"
 
 
 def _is_test_path(rel_path: str) -> bool:
@@ -103,6 +129,8 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
             "attempts": 0,
             "tool_steps": 0,
             "attempt_history": [],
+            "critic_approved": False,
+            "critic_feedback": "",
         }
 
     def plan(state: AgentState) -> dict:
@@ -131,6 +159,8 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
         history = list(state.get("attempt_history") or [])
         if history:
             parts.append("Previous attempts:\n" + "\n".join(history))
+        if state.get("critic_feedback"):
+            parts.append("Critic feedback from previous attempt (address this):\n" + state["critic_feedback"])
         parts.append(f"Latest test output (attempt {attempt} of {max_attempts}):\n{state['test_output']}")
 
         messages = [{"role": "system", "content": prompts.CODER}, {"role": "user", "content": "\n\n".join(parts)}]
@@ -168,14 +198,50 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
         result = tests(state)
         return {"test_passed": result.passed, "test_output": result.output}
 
-    def route(state: AgentState) -> str:
-        if state["test_passed"] or state["attempts"] >= max_attempts:
+    def critic(state: AgentState) -> dict:
+        history = list(state.get("attempt_history") or [])
+        diff = workspace_diff(state["workdir"])
+        if not diff.strip():
+            feedback = "The patch is empty; no files were modified."
+            history.append(f"Attempt {state['attempts']} critic rejected: empty patch")
+            return {"critic_approved": False, "critic_feedback": feedback, "attempt_history": history}
+
+        diff_text = diff if len(diff) <= 12_000 else diff[:12_000] + "\n... [truncated]"
+        test_text = state.get("test_output", "")
+        if len(test_text) > 2_000:
+            test_text = "... [truncated]\n" + test_text[-2_000:]
+
+        user = (
+            f"Issue:\n{state['issue']}\n\n"
+            f"Plan:\n{state.get('plan', '')}\n\n"
+            f"Patch (git diff):\n{diff_text}\n\n"
+            f"Test output:\n{test_text}"
+        )
+        reply = llm.chat([{"role": "system", "content": prompts.CRITIC}, {"role": "user", "content": user}])
+        approved, feedback = parse_critic_verdict(reply.content)
+        if not approved:
+            history.append(f"Attempt {state['attempts']} critic rejected: {feedback[:200]}")
+        return {
+            "critic_approved": approved,
+            "critic_feedback": "" if approved else feedback,
+            "attempt_history": history,
+        }
+
+    def route_after_verify(state: AgentState) -> str:
+        if state["test_passed"]:
+            return "critic"
+        if state["attempts"] >= max_attempts:
+            return "finalize"
+        return "code"
+
+    def route_after_critic(state: AgentState) -> str:
+        if state.get("critic_approved") or state["attempts"] >= max_attempts:
             return "finalize"
         return "code"
 
     def finalize(state: AgentState) -> dict:
         return {
-            "status": "resolved" if state["test_passed"] else "failed",
+            "status": "resolved" if (state.get("test_passed") and state.get("critic_approved")) else "failed",
             "diff": workspace_diff(state["workdir"]),
         }
 
@@ -184,11 +250,13 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
     graph.add_node("plan", plan)
     graph.add_node("code", code)
     graph.add_node("verify", verify)
+    graph.add_node("critic", critic)
     graph.add_node("finalize", finalize)
     graph.add_edge(START, "reproduce")
     graph.add_edge("reproduce", "plan")
     graph.add_edge("plan", "code")
     graph.add_edge("code", "verify")
-    graph.add_conditional_edges("verify", route, {"code": "code", "finalize": "finalize"})
+    graph.add_conditional_edges("verify", route_after_verify, {"critic": "critic", "code": "code", "finalize": "finalize"})
+    graph.add_conditional_edges("critic", route_after_critic, {"code": "code", "finalize": "finalize"})
     graph.add_edge("finalize", END)
     return graph.compile()
