@@ -4,6 +4,8 @@ __pycache__/
 .env
 runs/
 evals/results/
+evals/.repo_cache/
+evals/swebench_lite_*.json
 adapters/
 *.gguf
 .DS_Store
