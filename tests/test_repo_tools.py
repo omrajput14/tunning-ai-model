@@ -44,3 +44,22 @@ def test_diff_after_snapshot(ws):
     diff = workspace_diff(ws.root)
     assert "-    return a - b" in diff and "+    return a + b" in diff
     assert "junk.pyc" not in diff
+
+
+def test_write_file_rejects_invalid_python_without_modifying(ws):
+    original = (ws.root / "pkg" / "a.py").read_text()
+    with pytest.raises(ValueError, match="SyntaxError|IndentationError"):
+        ws.write_file("pkg/a.py", "def broken(:\n    pass\n")
+    assert (ws.root / "pkg" / "a.py").read_text() == original
+
+
+def test_replace_in_file_preserves_indentation_and_checks_syntax(ws):
+    # Replacing an indented single line with multi-line unindented snippet should preserve indent
+    ws.replace_in_file("pkg/a.py", "return a - b", "total = a + b\nreturn total")
+    content = (ws.root / "pkg" / "a.py").read_text()
+    assert "    total = a + b\n    return total" in content
+
+    # Syntax errors should still be rejected without modifying the file
+    with pytest.raises(ValueError, match="SyntaxError|IndentationError"):
+        ws.replace_in_file("pkg/a.py", "return total", "return (")
+    assert (ws.root / "pkg" / "a.py").read_text() == content

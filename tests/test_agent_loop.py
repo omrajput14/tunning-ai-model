@@ -78,7 +78,10 @@ def test_coder_receives_localized_file_and_retry_history(tmp_path, monkeypatch):
     monkeypatch.setenv("DEVPILOT_MAX_ATTEMPTS", "2")
     llm = FakeLLM([
         LLMReply("The bug is in slugify.py inside slugify()."),
-        LLMReply("Tried nothing yet."),
+        LLMReply("", [ToolCall("1", "replace_in_file", {
+            "path": "slugify.py", "old": "text = text.strip()", "new": "text = text.strip()  # todo",
+        })]),
+        LLMReply("Tried partial edit."),
         LLMReply("Still stuck."),
     ])
 
@@ -86,12 +89,14 @@ def test_coder_receives_localized_file_and_retry_history(tmp_path, monkeypatch):
 
     assert result["status"] == "failed"
     attempt1_prompt = llm.calls[1][1]["content"]
-    attempt2_prompt = llm.calls[2][1]["content"]
+    attempt2_prompt = llm.calls[3][1]["content"]
     assert "=== slugify.py ===" in attempt1_prompt
     assert "def slugify(text):" in attempt1_prompt
     assert "Previous attempts:" not in attempt1_prompt
     assert "Previous attempts:" in attempt2_prompt
     assert "Attempt 1:" in attempt2_prompt
+    assert "Current patch so far (git diff):" in attempt2_prompt
+    assert "# todo" in attempt2_prompt
 
 
 def test_parse_critic_verdict():

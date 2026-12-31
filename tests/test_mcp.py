@@ -39,7 +39,14 @@ def test_mcp_client_discovers_and_runs_all_tools(tmp_path):
         after = client.call_tool("run_tests", {})
         assert after.startswith("PASSED")
 
-        # Tool errors should come back cleanly without crashing the session.
+        # Tool errors should return real error messages without crashing the session.
         err = client.call_tool("read_file", {"path": "../outside.txt"})
         assert err.startswith("Error:")
+        assert "escapes" in err
+
+        bad_edit = client.call_tool(
+            "replace_in_file",
+            {"path": "stats.py", "old": "nonexistent snippet", "new": "x"},
+        )
+        assert bad_edit.startswith("Error: ValueError: old text not found")
         assert "stats.py" in client.call_tool("list_files", {})
