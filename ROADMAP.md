@@ -16,9 +16,10 @@ Sixteen weeks, one milestone at a time. Tick items off as you go and keep a note
 - [ ] Install each repo's own dependencies in the sandbox
 
 ## Weeks 6–7: honest measurement
-- [ ] Load a 50–100 task subset of SWE-bench Lite into `evals/`
-- [ ] Record a baseline resolve rate, cost per task and time per task
-- [ ] Add Langfuse (or similar) tracing and a GitHub Action that runs the toy evals
+- [x] Load a 50–100 task subset of SWE-bench Lite into `evals/`
+- [x] Record a baseline resolve rate, cost per task and time per task
+- [x] Add a GitHub Action that runs the test suite on every push and PR
+- [ ] Add Langfuse (or similar) tracing
 
 ## Weeks 8–10: improve the score
 - [ ] Better code search (tree-sitter symbols + embeddings)

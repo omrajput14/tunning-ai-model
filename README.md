@@ -60,6 +60,13 @@ Run the evals over every task in `evals/tasks.json`:
 uv run python evals/run_eval.py
 ```
 
+Fetch a 50-task slice of SWE-bench Lite and export predictions JSONL for the official harness:
+
+```bash
+uv run python evals/swebench_lite.py fetch --limit 50 --out evals/swebench_lite_50.json
+uv run python evals/swebench_lite.py run --dataset evals/swebench_lite_50.json --limit 5
+```
+
 Run the unit tests (they use a scripted fake model, so no API key is needed):
 
 ```bash
