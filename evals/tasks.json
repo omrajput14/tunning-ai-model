@@ -1,12 +1,62 @@
 [
   {
     "id": "stats-mean-off-by-one",
+    "category": "off-by-one",
     "repo": "examples/buggy_stats",
     "issue": "mean() returns the wrong number. mean([1, 2, 3]) gives 3.0 instead of 2, and mean([5]) crashes with ZeroDivisionError."
   },
   {
     "id": "slugify-uppercase",
+    "category": "string-handling",
     "repo": "examples/buggy_slugify",
     "issue": "slugify() keeps uppercase letters, so our blog URLs come out as /Hello-World instead of /hello-world. Slugs should always be lowercase."
+  },
+  {
+    "id": "paginate-boundary",
+    "category": "boundary-condition",
+    "repo": "examples/buggy_paginate",
+    "issue": "paginate(items, page=1, per_page=10) skips the first page (0-indexed slicing instead of 1-indexed), returns total_pages off by 1 for empty lists or exact multiples, and doesn't raise ValueError when page < 1 or per_page < 1."
+  },
+  {
+    "id": "cart-mutable-default",
+    "category": "state-mutation",
+    "repo": "examples/buggy_cart",
+    "issue": "Creating two ShoppingCart() instances shares items between them. Also total(discount_percent) subtracts discount_percent as a flat dollar amount instead of a percentage, and doesn't raise ValueError outside 0..100."
+  },
+  {
+    "id": "csv-quoted-commas",
+    "category": "parsing",
+    "repo": "examples/buggy_csv_parser",
+    "issue": "parse_csv_line() splits naively on commas, breaking quoted fields with commas like '\"Smith, Jane\",30,\"New York, NY\"' and escaped double quotes like '\"He said \"\"hi\"\"\",ok'."
+  },
+  {
+    "id": "invoice-multifile-tax",
+    "category": "multi-file",
+    "repo": "examples/buggy_invoice",
+    "issue": "build_invoice() returns a huge tax amount because it passes tax_pct (e.g. 18.0) directly to calculate_tax() which expects a decimal rate, and it computes tax on the pre-discount subtotal instead of the discounted subtotal."
+  },
+  {
+    "id": "config-bad-import",
+    "category": "import-error",
+    "repo": "examples/buggy_config",
+    "issue": "Importing app.loader fails with ModuleNotFoundError for app.validator, and get_nested() crashes with KeyError/TypeError when an intermediate key is missing or None instead of returning default."
+  },
+  {
+    "id": "lru-eviction-order",
+    "category": "data-structure",
+    "repo": "examples/buggy_lru",
+    "issue": "LRUCache.get() does not mark accessed keys as recently used so they get evicted too early, and put() evicts another key when updating an existing key at full capacity."
+  },
+  {
+    "id": "semver-compare",
+    "category": "edge-case",
+    "repo": "examples/buggy_semver",
+    "issue": "compare_versions() compares version parts as strings so '1.10.0' sorts below '1.2.0', doesn't strip an optional leading 'v'/'V', and treats '1.2' and '1.2.0' as unequal."
+  },
+  {
+    "id": "rate-limiter-window",
+    "category": "logic-multifile",
+    "repo": "examples/buggy_ratelimit",
+    "issue": "SlidingWindowLimiter records timestamps even for rejected requests (extending lockouts forever) and treats hits at exact boundary now - ts == window_seconds as still active instead of expired."
   }
 ]
