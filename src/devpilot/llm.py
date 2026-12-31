@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -39,6 +40,56 @@ class LLMReply:
         return msg
 
 
+_TOOL_TAG_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
+_FENCED_JSON_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
+
+
+def parse_fallback_tool_calls(content: str, allowed_names: set[str]) -> tuple[str, list[ToolCall]]:
+    """Extract JSON tool calls from assistant text when a local server doesn't populate tool_calls."""
+    matches = list(_TOOL_TAG_RE.finditer(content))
+    if not matches:
+        matches = list(_FENCED_JSON_RE.finditer(content))
+
+    candidates: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group(1)) for m in matches]
+    if not candidates:
+        stripped = content.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            candidates = [(0, len(content), stripped)]
+
+    calls: list[ToolCall] = []
+    matched_spans: list[tuple[int, int]] = []
+    for start, end, raw in candidates:
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        items = payload if isinstance(payload, list) else [payload]
+        found_here = False
+        for item in items:
+            if not isinstance(item, dict) or item.get("name") not in allowed_names:
+                continue
+            args = item.get("arguments", {})
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except json.JSONDecodeError:
+                    continue
+            if not isinstance(args, dict):
+                continue
+            calls.append(ToolCall(id=f"fallback_{len(calls) + 1}", name=item["name"], arguments=args))
+            found_here = True
+        if found_here:
+            matched_spans.append((start, end))
+
+    if not calls:
+        return content, []
+
+    cleaned = content
+    for start, end in reversed(matched_spans):
+        cleaned = cleaned[:start] + cleaned[end:]
+    return cleaned.strip(), calls
+
+
 class LLM:
     def __init__(self, settings: Settings, trace_path: Path | None = None):
         self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key)
@@ -47,7 +98,7 @@ class LLM:
         self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
-        kwargs: dict = {"model": self.model, "messages": messages, "temperature": 0.2}
+        kwargs: dict = {"model": self.model, "messages": messages, "temperature": 0.2, "max_tokens": 2048}
         if tools:
             kwargs["tools"] = tools
 
@@ -56,6 +107,7 @@ class LLM:
         elapsed = time.perf_counter() - started
 
         msg = resp.choices[0].message
+        content = msg.content or ""
         calls = []
         for c in msg.tool_calls or []:
             try:
@@ -63,7 +115,10 @@ class LLM:
             except json.JSONDecodeError:
                 args = {"_raw": c.function.arguments}
             calls.append(ToolCall(id=c.id, name=c.function.name, arguments=args))
-        reply = LLMReply(content=msg.content or "", tool_calls=calls)
+        if not calls and tools and content:
+            allowed = {t["function"]["name"] for t in tools if t.get("type") == "function"}
+            content, calls = parse_fallback_tool_calls(content, allowed)
+        reply = LLMReply(content=content, tool_calls=calls)
 
         self.usage["calls"] += 1
         self.usage["seconds"] = round(self.usage["seconds"] + elapsed, 2)
