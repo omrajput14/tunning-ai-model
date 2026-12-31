@@ -44,6 +44,7 @@ def test_agent_fixes_bug_end_to_end(tmp_path):
     assert result["baseline_passed"] is False
     assert result["attempts"] == 1
     assert result["critic_approved"] is True
+    assert result["tools_transport"] == "mcp"
     run_dir = Path(result["run_dir"])
     assert "+    return sum(values) / len(values)" in (run_dir / "patch.diff").read_text()
     assert json.loads((run_dir / "result.json").read_text())["status"] == "resolved"

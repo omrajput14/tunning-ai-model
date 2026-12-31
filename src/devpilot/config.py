@@ -16,6 +16,7 @@ class Settings:
     api_key: str
     model: str
     use_docker: bool
+    use_mcp: bool
     max_attempts: int
     max_tool_steps: int
     sandbox_image: str
@@ -28,6 +29,7 @@ def get_settings() -> Settings:
         api_key=os.getenv("DEVPILOT_API_KEY", "not-needed"),
         model=os.getenv("DEVPILOT_MODEL", "qwen2.5-coder:7b"),
         use_docker=os.getenv("DEVPILOT_USE_DOCKER", "1") == "1",
+        use_mcp=os.getenv("DEVPILOT_USE_MCP", "1") == "1",
         max_attempts=int(os.getenv("DEVPILOT_MAX_ATTEMPTS", "3")),
         max_tool_steps=int(os.getenv("DEVPILOT_MAX_TOOL_STEPS", "15")),
         sandbox_image=os.getenv("DEVPILOT_SANDBOX_IMAGE", "devpilot-sandbox:latest"),

@@ -12,6 +12,7 @@ from pathlib import Path
 from devpilot.agent.graph import build_graph
 from devpilot.config import DEFAULT_TEST_CMD, Settings, get_settings
 from devpilot.llm import LLM
+from devpilot.tools.mcp_client import MCPToolClient
 from devpilot.tools.repo import IGNORED_DIRS, snapshot
 from devpilot.tools.sandbox import docker_available
 
@@ -22,6 +23,7 @@ def solve(
     *,
     test_cmd: str = DEFAULT_TEST_CMD,
     use_docker: bool | None = None,
+    use_mcp: bool | None = None,
     runs_dir: str | Path = "runs",
     settings: Settings | None = None,
     llm=None,
@@ -29,6 +31,8 @@ def solve(
     settings = settings or get_settings()
     if use_docker is None:
         use_docker = settings.use_docker
+    if use_mcp is None:
+        use_mcp = settings.use_mcp
     if use_docker and not docker_available():
         print("Warning: Docker isn't running, so tests will run directly on this machine.")
         use_docker = False
@@ -39,16 +43,33 @@ def solve(
     snapshot(workdir)
 
     llm = llm or LLM(settings, trace_path=run_dir / "trace.jsonl")
-    graph = build_graph(
-        llm,
-        use_docker=use_docker,
-        image=settings.sandbox_image,
-        max_attempts=settings.max_attempts,
-        max_tool_steps=settings.max_tool_steps,
-    )
-
     started = time.perf_counter()
-    final = graph.invoke({"issue": issue, "workdir": str(workdir), "test_cmd": test_cmd})
+    if use_mcp:
+        with MCPToolClient(
+            workdir,
+            test_cmd=test_cmd,
+            use_docker=use_docker,
+            image=settings.sandbox_image,
+        ) as mcp_client:
+            graph = build_graph(
+                llm,
+                use_docker=use_docker,
+                image=settings.sandbox_image,
+                max_attempts=settings.max_attempts,
+                max_tool_steps=settings.max_tool_steps,
+                tool_schemas=mcp_client.tool_schemas,
+                dispatcher=mcp_client.call_tool,
+            )
+            final = graph.invoke({"issue": issue, "workdir": str(workdir), "test_cmd": test_cmd})
+    else:
+        graph = build_graph(
+            llm,
+            use_docker=use_docker,
+            image=settings.sandbox_image,
+            max_attempts=settings.max_attempts,
+            max_tool_steps=settings.max_tool_steps,
+        )
+        final = graph.invoke({"issue": issue, "workdir": str(workdir), "test_cmd": test_cmd})
     result = {
         "status": final["status"],
         "baseline_passed": final["baseline_passed"],
@@ -58,6 +79,7 @@ def solve(
         "usage": getattr(llm, "usage", {}),
         "model": settings.model,
         "sandbox": "docker" if use_docker else "local",
+        "tools_transport": "mcp" if use_mcp else "in_process",
         "plan": final.get("plan", ""),
         "summary": final.get("coder_notes", ""),
         "critic_approved": final.get("critic_approved", False),

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from pathlib import Path
-from typing import TypedDict
+from typing import Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -115,7 +115,16 @@ def _format_file_context(ws: Workspace, paths: list[str], max_chars: int = 12_00
     return "\n\n".join(blocks)
 
 
-def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max_tool_steps: int = 15):
+def build_graph(
+    llm,
+    *,
+    use_docker: bool,
+    image: str,
+    max_attempts: int = 3,
+    max_tool_steps: int = 15,
+    tool_schemas: list[dict] | None = None,
+    dispatcher: Callable[[str, dict], str] | None = None,
+):
     def tests(state: AgentState):
         return run_tests(
             state["workdir"], state.get("test_cmd", DEFAULT_TEST_CMD), use_docker=use_docker, image=image
@@ -145,7 +154,8 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
 
     def code(state: AgentState) -> dict:
         ws = Workspace(state["workdir"])
-        dispatch = make_dispatcher(ws, lambda: tests(state))
+        active_schemas = tool_schemas if tool_schemas is not None else TOOL_SCHEMAS
+        dispatch = dispatcher or make_dispatcher(ws, lambda: tests(state))
         attempt = state["attempts"] + 1
         localized = localize_files(ws, state.get("plan", ""), state.get("test_output", ""))
         file_context = _format_file_context(ws, localized)
@@ -168,7 +178,7 @@ def build_graph(llm, *, use_docker: bool, image: str, max_attempts: int = 3, max
         steps, notes = 0, ""
         action_log: list[str] = []
         for steps in range(1, max_tool_steps + 1):
-            reply = llm.chat(messages, tools=TOOL_SCHEMAS)
+            reply = llm.chat(messages, tools=active_schemas)
             messages.append(reply.as_message())
             notes = reply.content
             if not reply.tool_calls:
