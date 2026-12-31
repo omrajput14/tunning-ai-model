@@ -5,14 +5,14 @@ Sixteen weeks, one milestone at a time. Tick items off as you go and keep a note
 ## Weeks 1–2: foundations
 - [x] Project scaffold, LangGraph loop (reproduce → plan → code → verify)
 - [x] File tools, Docker sandbox, JSONL traces, toy eval tasks
-- [ ] Get an LLM key working and resolve both toy tasks (`uv run python evals/run_eval.py`)
-- [ ] Read the LangGraph and MCP docs; try `devpilot-mcp` from an MCP client
-- [ ] Push to GitHub and post your first progress update
+- [x] Get an LLM key working and resolve both toy tasks (`uv run python evals/run_eval.py`)
+- [x] Read the LangGraph and MCP docs; try `devpilot-mcp` from an MCP client
+- [x] Push to GitHub and post your first progress update
 
 ## Weeks 3–5: a real agent
-- [ ] Add a critic node that reviews the diff before it's accepted
-- [ ] Switch the agent from in-process tools to the MCP server
-- [ ] Add 10 more toy bugs of different kinds (off-by-one, wrong condition, missing edge case, bad import)
+- [x] Add a critic node that reviews the diff before it's accepted
+- [x] Switch the agent from in-process tools to the MCP server
+- [x] Add 10 more toy bugs of different kinds (off-by-one, wrong condition, missing edge case, bad import)
 - [ ] Install each repo's own dependencies in the sandbox
 
 ## Weeks 6–7: honest measurement
