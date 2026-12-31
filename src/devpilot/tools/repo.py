@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 from pathlib import Path
@@ -11,6 +12,35 @@ IGNORED_DIRS = {
     ".pytest_cache", ".mypy_cache", "dist", "build",
 }
 MAX_READ_CHARS = 20_000
+
+
+def _validate_python_syntax(target: Path, content: str) -> None:
+    if target.suffix != ".py":
+        return
+    try:
+        ast.parse(content, filename=str(target))
+    except SyntaxError as exc:
+        raise ValueError(
+            f"Python {type(exc).__name__} on line {exc.lineno}: {exc.msg}. "
+            "File was not modified. Fix indentation or use write_file with the complete valid file."
+        ) from None
+
+
+def _preserve_line_indent(text: str, old: str, new: str) -> str:
+    """When replacing a single indented line with multiple unindented lines, indent lines 2+ to match."""
+    if "\n" in old or "\n" not in new:
+        return new
+    idx = text.index(old)
+    line_start = text.rfind("\n", 0, idx) + 1
+    prefix = text[line_start:idx]
+    if not prefix or prefix.strip():
+        return new
+    lines = new.splitlines()
+    rest = lines[1:]
+    if any(line.strip() and not line.startswith(prefix) for line in rest):
+        indented = [lines[0]] + [prefix + line if line.strip() else line for line in rest]
+        return "\n".join(indented) + ("\n" if new.endswith("\n") else "")
+    return new
 
 
 class Workspace:
@@ -60,6 +90,7 @@ class Workspace:
 
     def write_file(self, path: str, content: str) -> str:
         target = self._resolve(path)
+        _validate_python_syntax(target, content)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
         return f"Wrote {len(content)} characters to {path}"
@@ -72,7 +103,10 @@ class Workspace:
             raise ValueError("old text not found. Read the file again and copy the exact text, including indentation")
         if count > 1:
             raise ValueError(f"old text appears {count} times. Include more surrounding lines so it is unique")
-        target.write_text(text.replace(old, new, 1))
+        adjusted_new = _preserve_line_indent(text, old, new)
+        updated = text.replace(old, adjusted_new, 1)
+        _validate_python_syntax(target, updated)
+        target.write_text(updated)
         return f"Replaced 1 occurrence in {path}"
 
 

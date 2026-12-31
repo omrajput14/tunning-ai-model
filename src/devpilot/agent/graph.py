@@ -169,6 +169,12 @@ def build_graph(
         history = list(state.get("attempt_history") or [])
         if history:
             parts.append("Previous attempts:\n" + "\n".join(history))
+        if attempt > 1:
+            current_diff = workspace_diff(state["workdir"]).strip()
+            if current_diff:
+                if len(current_diff) > 4_000:
+                    current_diff = current_diff[:4_000] + "\n... [truncated]"
+                parts.append("Current patch so far (git diff):\n" + current_diff)
         if state.get("critic_feedback"):
             parts.append("Critic feedback from previous attempt (address this):\n" + state["critic_feedback"])
         parts.append(f"Latest test output (attempt {attempt} of {max_attempts}):\n{state['test_output']}")
