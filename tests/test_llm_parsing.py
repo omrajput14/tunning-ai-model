@@ -45,3 +45,14 @@ def test_ignores_unknown_tools_and_plain_json():
     content2, calls2 = parse_fallback_tool_calls(plain, ALLOWED)
     assert content2 == plain
     assert calls2 == []
+
+
+def test_unique_fallback_ids_and_chat_marker_prefix():
+    raw = '<|im_start|>\n{"name": "replace_in_file", "arguments": {"path": "slugify.py", "old": "a", "new": "b"}}\n```'
+    content1, calls1 = parse_fallback_tool_calls(raw, ALLOWED)
+    content2, calls2 = parse_fallback_tool_calls(raw, ALLOWED)
+    assert content1 == ""
+    assert len(calls1) == 1
+    assert calls1[0].name == "replace_in_file"
+    assert calls1[0].arguments == {"path": "slugify.py", "old": "a", "new": "b"}
+    assert calls1[0].id != calls2[0].id

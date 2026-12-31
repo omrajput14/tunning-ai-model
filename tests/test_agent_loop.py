@@ -3,10 +3,13 @@
 import json
 from pathlib import Path
 
+from devpilot.agent.graph import localize_files
 from devpilot.llm import LLMReply, ToolCall
 from devpilot.runner import solve
+from devpilot.tools.repo import Workspace
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "buggy_stats"
+SLUGIFY_EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "buggy_slugify"
 
 
 class FakeLLM:
@@ -14,10 +17,12 @@ class FakeLLM:
 
     def __init__(self, script):
         self.script = list(script)
+        self.calls: list[list[dict]] = []
         self.usage = {"calls": 0}
 
     def chat(self, messages, tools=None):
         self.usage["calls"] += 1
+        self.calls.append(list(messages))
         return self.script.pop(0)
 
 
@@ -54,3 +59,33 @@ def test_agent_gives_up_after_max_attempts(tmp_path, monkeypatch):
 
     assert result["status"] == "failed"
     assert result["attempts"] == 2
+
+
+def test_localize_files_prioritizes_non_test_plan_files():
+    ws = Workspace(SLUGIFY_EXAMPLE)
+    files = localize_files(
+        ws,
+        plan="Tests in tests/test_slugify.py fail because slugify.py does not lowercase.",
+        test_output="FAILED tests/test_slugify.py::test_basic_title",
+    )
+    assert files == ["slugify.py", "tests/test_slugify.py"]
+
+
+def test_coder_receives_localized_file_and_retry_history(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEVPILOT_MAX_ATTEMPTS", "2")
+    llm = FakeLLM([
+        LLMReply("The bug is in slugify.py inside slugify()."),
+        LLMReply("Tried nothing yet."),
+        LLMReply("Still stuck."),
+    ])
+
+    result = solve(SLUGIFY_EXAMPLE, "slugify should lowercase", use_docker=False, runs_dir=tmp_path, llm=llm)
+
+    assert result["status"] == "failed"
+    attempt1_prompt = llm.calls[1][1]["content"]
+    attempt2_prompt = llm.calls[2][1]["content"]
+    assert "=== slugify.py ===" in attempt1_prompt
+    assert "def slugify(text):" in attempt1_prompt
+    assert "Previous attempts:" not in attempt1_prompt
+    assert "Previous attempts:" in attempt2_prompt
+    assert "Attempt 1:" in attempt2_prompt
