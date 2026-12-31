@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +43,7 @@ class LLMReply:
 
 _TOOL_TAG_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 _FENCED_JSON_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
+_CHAT_MARKER_RE = re.compile(r"<\|im_(?:start|end)\|>")
 
 
 def parse_fallback_tool_calls(content: str, allowed_names: set[str]) -> tuple[str, list[ToolCall]]:
@@ -52,7 +54,13 @@ def parse_fallback_tool_calls(content: str, allowed_names: set[str]) -> tuple[st
 
     candidates: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group(1)) for m in matches]
     if not candidates:
-        stripped = content.strip()
+        stripped = _CHAT_MARKER_RE.sub("", content).strip()
+        if stripped.startswith("```json"):
+            stripped = stripped[len("```json"):].strip()
+        elif stripped.startswith("```"):
+            stripped = stripped[len("```"):].strip()
+        if stripped.endswith("```"):
+            stripped = stripped[:-len("```")].strip()
         if stripped.startswith("{") and stripped.endswith("}"):
             candidates = [(0, len(content), stripped)]
 
@@ -76,7 +84,7 @@ def parse_fallback_tool_calls(content: str, allowed_names: set[str]) -> tuple[st
                     continue
             if not isinstance(args, dict):
                 continue
-            calls.append(ToolCall(id=f"fallback_{len(calls) + 1}", name=item["name"], arguments=args))
+            calls.append(ToolCall(id=f"fallback_{uuid.uuid4().hex[:8]}", name=item["name"], arguments=args))
             found_here = True
         if found_here:
             matched_spans.append((start, end))
