@@ -60,6 +60,8 @@ def solve(
         "sandbox": "docker" if use_docker else "local",
         "plan": final.get("plan", ""),
         "summary": final.get("coder_notes", ""),
+        "critic_approved": final.get("critic_approved", False),
+        "critic_feedback": final.get("critic_feedback", ""),
         "run_dir": str(run_dir),
     }
     (run_dir / "patch.diff").write_text(final["diff"])

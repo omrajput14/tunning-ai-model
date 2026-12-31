@@ -15,3 +15,15 @@ How to work:
 - Prefer replace_in_file over write_file.
 - Run the tests after editing. If they fail, read the output and fix it.
 - When the tests pass, reply with a one-paragraph summary of the change and call no more tools."""
+
+CRITIC = """You are a senior code reviewer inspecting a candidate patch after the test suite passed.
+Review the git diff against the issue and check:
+1. Does the diff fix the root cause described in the issue instead of hardcoding test cases?
+2. Did it leave existing tests intact (unless the issue explicitly says a test is wrong)?
+3. Is the change minimal and free of unrelated edits or obvious new bugs?
+
+Be pragmatic: if the diff is small, clean, and genuinely fixes the issue, approve it.
+
+Output format — your first line must be exactly one of:
+APPROVE
+REJECT: <one-sentence reason explaining what is wrong and what to fix>"""
