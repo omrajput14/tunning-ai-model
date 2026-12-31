@@ -1,0 +1,67 @@
+"""Run the agent on one repository + issue. Used by the CLI and the eval harness."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import time
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+from devpilot.agent.graph import build_graph
+from devpilot.config import DEFAULT_TEST_CMD, Settings, get_settings
+from devpilot.llm import LLM
+from devpilot.tools.repo import IGNORED_DIRS, snapshot
+from devpilot.tools.sandbox import docker_available
+
+
+def solve(
+    repo: str | Path,
+    issue: str,
+    *,
+    test_cmd: str = DEFAULT_TEST_CMD,
+    use_docker: bool | None = None,
+    runs_dir: str | Path = "runs",
+    settings: Settings | None = None,
+    llm=None,
+) -> dict:
+    settings = settings or get_settings()
+    if use_docker is None:
+        use_docker = settings.use_docker
+    if use_docker and not docker_available():
+        print("Warning: Docker isn't running, so tests will run directly on this machine.")
+        use_docker = False
+
+    run_dir = Path(runs_dir) / f"{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
+    workdir = run_dir / "repo"
+    shutil.copytree(repo, workdir, ignore=shutil.ignore_patterns(*(IGNORED_DIRS - {".git"})))
+    snapshot(workdir)
+
+    llm = llm or LLM(settings, trace_path=run_dir / "trace.jsonl")
+    graph = build_graph(
+        llm,
+        use_docker=use_docker,
+        image=settings.sandbox_image,
+        max_attempts=settings.max_attempts,
+        max_tool_steps=settings.max_tool_steps,
+    )
+
+    started = time.perf_counter()
+    final = graph.invoke({"issue": issue, "workdir": str(workdir), "test_cmd": test_cmd})
+    result = {
+        "status": final["status"],
+        "baseline_passed": final["baseline_passed"],
+        "attempts": final["attempts"],
+        "tool_steps": final["tool_steps"],
+        "seconds": round(time.perf_counter() - started, 2),
+        "usage": getattr(llm, "usage", {}),
+        "model": settings.model,
+        "sandbox": "docker" if use_docker else "local",
+        "plan": final.get("plan", ""),
+        "summary": final.get("coder_notes", ""),
+        "run_dir": str(run_dir),
+    }
+    (run_dir / "patch.diff").write_text(final["diff"])
+    (run_dir / "result.json").write_text(json.dumps(result, indent=2))
+    return result

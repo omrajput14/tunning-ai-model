@@ -1,0 +1,29 @@
+[project]
+name = "devpilot"
+version = "0.1.0"
+description = "An agent that reads a GitHub-style issue, fixes the code in a sandbox, and proves the fix with tests."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.2",
+    "openai>=1.40",
+    "python-dotenv>=1.0",
+    "mcp>=2.4,<3",
+]
+
+[project.scripts]
+devpilot = "devpilot.cli:main"
+devpilot-mcp = "devpilot.mcp_server:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/devpilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
