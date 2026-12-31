@@ -6,6 +6,9 @@ runs/
 evals/results/
 evals/.repo_cache/
 evals/swebench_lite_*.json
+data/train.jsonl
+data/valid.jsonl
 adapters/
+models/
 *.gguf
 .DS_Store

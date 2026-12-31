@@ -27,7 +27,7 @@ Sixteen weeks, one milestone at a time. Tick items off as you go and keep a note
 - [ ] One change at a time, each with its eval result written down (ablation table)
 
 ## Weeks 11–13: your own model
-- [ ] Collect successful runs from `runs/` into training data
+- [x] Collect successful runs from `runs/` into training data
 - [ ] Fine-tune Qwen2.5-Coder 3B, then 7B, on Colab (`notebooks/finetune_colab.ipynb`)
 - [ ] Route easy steps (bug localization) to your model, hard ones to a frontier API
 - [ ] Measure cost saved at equal accuracy
