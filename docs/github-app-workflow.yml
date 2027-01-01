@@ -1,0 +1,38 @@
+# Copy this file to `.github/workflows/devpilot-issue.yml` in any target repository.
+# Requires a repository secret `DEVPILOT_API_KEY` (and optional `DEVPILOT_BASE_URL` / `DEVPILOT_MODEL`).
+name: DevPilot Auto-Fix
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+jobs:
+  autofix:
+    if: github.event.label.name == 'devpilot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install DevPilot
+        run: uv tool install git+https://github.com/omrajput14/tunning-ai-model.git
+
+      - name: Run DevPilot on labeled issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEVPILOT_BASE_URL: ${{ vars.DEVPILOT_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/' }}
+          DEVPILOT_API_KEY: ${{ secrets.DEVPILOT_API_KEY }}
+          DEVPILOT_MODEL: ${{ vars.DEVPILOT_MODEL || 'gemini-2.5-flash' }}
+        run: |
+          devpilot fix-issue \
+            --repo "${{ github.repository }}" \
+            --issue "${{ github.event.issue.number }}"
