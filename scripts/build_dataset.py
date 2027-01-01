@@ -48,6 +48,56 @@ def parse_diff_metadata(patch: str) -> tuple[list[str], list[str]]:
     return files, symbols
 
 
+def extract_first_hunk_edit(patch: str) -> tuple[str, str, str] | None:
+    """Extract (path, old_snippet, new_snippet) from the first clean hunk of a single-file diff."""
+    files, _ = parse_diff_metadata(patch)
+    if len(files) != 1:
+        return None
+    path = files[0]
+
+    lines = patch.splitlines()
+    hunk_start = None
+    for idx, line in enumerate(lines):
+        if line.startswith("@@ "):
+            hunk_start = idx + 1
+            break
+    if hunk_start is None:
+        return None
+
+    old_lines: list[str] = []
+    new_lines: list[str] = []
+    has_remove = False
+    has_add = False
+    for line in lines[hunk_start:]:
+        if line.startswith("@@ ") or line.startswith("diff --git "):
+            break
+        if line.startswith("\\ No newline"):
+            continue
+        if line.startswith("-"):
+            old_lines.append(line[1:])
+            has_remove = True
+        elif line.startswith("+"):
+            new_lines.append(line[1:])
+            has_add = True
+        elif line.startswith(" "):
+            old_lines.append(line[1:])
+            new_lines.append(line[1:])
+
+    if not (has_remove and has_add):
+        return None
+    old_snippet = "\n".join(old_lines)
+    new_snippet = "\n".join(new_lines)
+    if (
+        not old_snippet.strip()
+        or not new_snippet.strip()
+        or old_snippet == new_snippet
+        or len(old_snippet) > 1_500
+        or len(new_snippet) > 1_500
+    ):
+        return None
+    return path, old_snippet, new_snippet
+
+
 def _parse_json_list(value) -> list[str]:
     if isinstance(value, list):
         return [str(v) for v in value]
@@ -104,6 +154,29 @@ def collect_local_trajectories(runs_dir: Path) -> list[dict]:
                             {"role": "system", "content": prompts.PLANNER},
                             {"role": "user", "content": inp.get("content", "")},
                             {"role": "assistant", "content": out},
+                        ],
+                    }
+                )
+                break
+
+        # Winning Coder edit tool calls (replace_in_file / write_file)
+        for step in steps:
+            inp = step.get("input") or {}
+            tool_calls = step.get("tool_calls") or []
+            edit_calls = [c for c in tool_calls if c.get("name") in {"replace_in_file", "write_file"}]
+            if inp.get("role") == "user" and edit_calls:
+                blocks = [
+                    "<tool_call>\n" + json.dumps({"name": c["name"], "arguments": c.get("arguments", {})}) + "\n</tool_call>"
+                    for c in edit_calls
+                ]
+                examples.append(
+                    {
+                        "source": "local_run",
+                        "task_type": "coder_edit",
+                        "messages": [
+                            {"role": "system", "content": prompts.CODER},
+                            {"role": "user", "content": inp.get("content", "")},
+                            {"role": "assistant", "content": "\n".join(blocks)},
                         ],
                     }
                 )
@@ -222,6 +295,28 @@ def build_swebench_examples(
         ]
         if _message_chars(planner_msgs) <= max_chars:
             examples.append({"source": "swebench_train", "task_type": "planner", "messages": planner_msgs})
+
+        # 1b. Coder tool-calling edit example (single-file hunk -> replace_in_file)
+        hunk_edit = extract_first_hunk_edit(patch)
+        if hunk_edit is not None:
+            edit_path, old_snippet, new_snippet = hunk_edit
+            coder_user = (
+                f"Issue:\n{issue[:1_800]}\n\n"
+                f"Relevant files (exact current contents):\n=== {edit_path} ===\n{old_snippet}"
+            )
+            tool_payload = json.dumps(
+                {
+                    "name": "replace_in_file",
+                    "arguments": {"path": edit_path, "old": old_snippet, "new": new_snippet},
+                }
+            )
+            coder_msgs = [
+                {"role": "system", "content": prompts.CODER},
+                {"role": "user", "content": coder_user},
+                {"role": "assistant", "content": f"<tool_call>\n{tool_payload}\n</tool_call>"},
+            ]
+            if _message_chars(coder_msgs) <= max_chars:
+                examples.append({"source": "swebench_train", "task_type": "coder_edit", "messages": coder_msgs})
 
         # 2. Critic APPROVE example (real gold patch)
         approve_user = f"Issue:\n{issue[:1_800]}\n\nPatch (git diff):\n{patch}"
