@@ -75,7 +75,13 @@ uv run pytest
 
 ## Fine-tuning
 
-`notebooks/finetune_colab.ipynb` fine-tunes Qwen2.5-Coder with QLoRA on a free Colab T4 and saves to Google Drive. `data/sample_train.jsonl` shows the expected format. To edit the notebook, change `scripts/make_notebook.py` and run `python scripts/make_notebook.py` to regenerate it.
+Build a leakage-checked training and validation split from your resolved local runs plus `princeton-nlp/SWE-bench` (`train` split):
+
+```bash
+uv run python scripts/build_dataset.py --swebench-limit 400 --runs-dir runs --out-dir data
+```
+
+Upload `data/train.jsonl` and `data/valid.jsonl` to `MyDrive/devpilot/data/`, then run `notebooks/finetune_colab.ipynb` on a free Colab T4. `data/sample_train.jsonl` shows the chat format. To edit the notebook, change `scripts/make_notebook.py` and run `python scripts/make_notebook.py` to regenerate it.
 
 ## Project layout
 
