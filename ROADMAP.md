@@ -28,8 +28,8 @@ Sixteen weeks, one milestone at a time. Tick items off as you go and keep a note
 
 ## Weeks 11–13: your own model
 - [x] Collect successful runs from `runs/` into training data
-- [ ] Fine-tune Qwen2.5-Coder 3B, then 7B, on Colab (`notebooks/finetune_colab.ipynb`)
-- [ ] Route easy steps (bug localization) to your model, hard ones to a frontier API
+- [x] Fine-tune Qwen2.5-Coder 7B on Colab (`notebooks/finetune_colab.ipynb`) and convert PEFT adapter to MLX (`scripts/convert_peft_to_mlx.py`)
+- [ ] Run LoRA v2 with Coder tool-call trajectories and route easy steps to your model
 - [ ] Measure cost saved at equal accuracy
 
 ## Weeks 14–15: ship it

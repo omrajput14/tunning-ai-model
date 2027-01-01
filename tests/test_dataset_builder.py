@@ -32,6 +32,22 @@ def test_parse_diff_metadata_extracts_files_and_symbols():
     assert symbols == ["def mean(values):", "def helper(x):"]
 
 
+def test_extract_first_hunk_edit_single_file():
+    single = (
+        "diff --git a/stats.py b/stats.py\n"
+        "@@ -1,3 +1,3 @@ def mean(values):\n"
+        " def mean(values):\n"
+        "-    return sum(values) / (len(values) - 1)\n"
+        "+    return sum(values) / len(values)\n"
+    )
+    edit = builder.extract_first_hunk_edit(single)
+    assert edit is not None
+    path, old, new = edit
+    assert path == "stats.py"
+    assert "len(values) - 1" in old and "len(values) - 1" not in new
+    assert builder.extract_first_hunk_edit(SAMPLE_PATCH) is None  # multi-file skipped
+
+
 def test_build_swebench_examples_and_leakage_guard():
     rows = [
         {
@@ -71,7 +87,11 @@ def test_contrastive_critic_reject_when_test_patch_empty():
     examples = builder.build_swebench_examples(rows)
     rejects = [ex for ex in examples if ex["task_type"] == "critic_reject"]
     approves = [ex for ex in examples if ex["task_type"] == "critic_approve"]
+    coder_edits = [ex for ex in examples if ex["task_type"] == "coder_edit"]
     assert len(rejects) == len(approves) == 2
+    assert len(coder_edits) == 1
+    assert "<tool_call>" in coder_edits[0]["messages"][2]["content"]
+    assert '"replace_in_file"' in coder_edits[0]["messages"][2]["content"]
     assert all("unrelated files" in ex["messages"][2]["content"] for ex in rejects)
 
 
@@ -83,6 +103,11 @@ def test_collect_local_trajectories_keeps_only_resolved_approved_runs(tmp_path):
         "\n".join(
             [
                 json.dumps({"input": {"role": "user", "content": "Issue: bug"}, "output": "1. Fix stats.py", "tool_calls": []}),
+                json.dumps({
+                    "input": {"role": "user", "content": "Issue: bug\n\nRelevant files:\nstats.py"},
+                    "output": "",
+                    "tool_calls": [{"name": "replace_in_file", "arguments": {"path": "stats.py", "old": "a", "new": "b"}}],
+                }),
                 json.dumps({"input": {"role": "user", "content": "Issue: bug\n\nPatch (git diff):\n+x"}, "output": "APPROVE", "tool_calls": []}),
             ]
         )
@@ -97,7 +122,8 @@ def test_collect_local_trajectories_keeps_only_resolved_approved_runs(tmp_path):
     )
 
     examples = builder.collect_local_trajectories(tmp_path)
-    assert [ex["task_type"] for ex in examples] == ["planner", "critic_approve"]
+    assert [ex["task_type"] for ex in examples] == ["planner", "coder_edit", "critic_approve"]
+    assert "<tool_call>" in examples[1]["messages"][2]["content"]
     assert builder.collect_local_trajectories(tmp_path / "missing") == []
 
 

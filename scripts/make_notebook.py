@@ -44,15 +44,16 @@ ds = ds.map(lambda ex: {'text': tokenizer.apply_chat_template(ex['messages'], to
 print('train:', len(ds['train']), 'valid:', len(ds['validation']))
 print(ds['train'][0]['text'][:500])"""),
     ("code", """from trl import SFTConfig, SFTTrainer
+from unsloth import is_bfloat16_supported
 
 trainer = SFTTrainer(
     model=model,
-    processing_class=tokenizer,   # older TRL versions call this argument `tokenizer`
+    tokenizer=tokenizer,
     train_dataset=ds['train'],
     eval_dataset=ds['validation'],
+    dataset_text_field='text',
+    max_seq_length=MAX_SEQ_LEN,
     args=SFTConfig(
-        dataset_text_field='text',
-        max_seq_length=MAX_SEQ_LEN,
         per_device_train_batch_size=1,
         gradient_accumulation_steps=8,
         max_steps=300,
@@ -62,8 +63,8 @@ trainer = SFTTrainer(
         logging_steps=10,
         eval_strategy='steps',
         eval_steps=50,
-        fp16=True,                # the T4 has no bf16 support
-        bf16=False,
+        fp16=not is_bfloat16_supported(),
+        bf16=is_bfloat16_supported(),
         output_dir=f'{BASE}/checkpoints',
         save_steps=100,
         report_to='none',
@@ -96,17 +97,21 @@ print(ask([
 ]))"""),
     ("markdown", """## Export back to your Mac
 
-Hugging Face PEFT adapters (`adapter_model.safetensors`) cannot be loaded directly with `mlx_lm.server --adapter-path` (MLX uses its own adapter layout). Pick one of the two export paths below:
-
-### Option A: Apple Silicon MLX (`mlx_lm.server`, matches DevPilot's Mac setup)
-Run the cell below to save a merged 16-bit Hugging Face model to Drive, download it to your Mac, convert once to 4-bit MLX, and serve:
+### Option A (recommended): convert the 154 MB LoRA adapter directly to MLX on your Mac
+You do **not** need to run the 15 GB `save_pretrained_merged` cell below. Once `MyDrive/devpilot/adapter` syncs to your Mac, convert it to Apple Silicon MLX format in ~2 seconds:
 
 ```bash
-mlx_lm.convert --hf-path ./merged_16bit -q --mlx-path ./models/devpilot-qwen-7b-4bit
-mlx_lm.server --model ./models/devpilot-qwen-7b-4bit --port 8080 --max-tokens 2048
+mlx_lm_py=~/.local/share/uv/tools/mlx-lm/bin/python
+$mlx_lm_py scripts/convert_peft_to_mlx.py \
+  --peft-dir "$HOME/Library/CloudStorage/GoogleDrive-<your-email>/My Drive/devpilot/adapter" \
+  --out-dir adapters/devpilot-qwen-7b
+
+mlx_lm.server --model mlx-community/Qwen2.5-Coder-7B-Instruct-4bit \
+  --adapter-path adapters/devpilot-qwen-7b --port 8080 --max-tokens 2048
 ```
 
-Then set `DEVPILOT_MODEL=./models/devpilot-qwen-7b-4bit` in `.env` and re-run `uv run python evals/run_eval.py`."""),
+### Option B: merged 16-bit weights (~15 GB on Drive)
+Only needed if you want a standalone merged Hugging Face checkpoint."""),
     ("code", """model.save_pretrained_merged(f'{BASE}/merged_16bit', tokenizer, save_method='merged_16bit')"""),
     ("markdown", """### Option B: GGUF for Ollama
 Run the cell below to write a ~4.5 GB Q4_K_M GGUF file to Drive, download it, and run:
