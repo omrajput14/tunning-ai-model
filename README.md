@@ -33,7 +33,15 @@ Run `uv run devpilot dashboard` to open the local telemetry UI (dark/light shadc
   </a>
 </p>
 
-<!-- To embed a demo video on GitHub, drag and drop an .mp4 recording directly into the GitHub web editor below this comment. -->
+<p align="center">
+  <a href="https://github.com/omrajput14/tunning-ai-model/releases/download/v1.0.0/devpilot-demo.mp4">
+    <img src="assets/devpilot-demo.gif" alt="DevPilot demo showing a live devpilot run fixing examples/buggy_stats over MCP and Docker followed by the four dashboard tabs and theme toggle." width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <em>3x-speed walkthrough of <code>devpilot run</code> and the local dashboard — <a href="https://github.com/omrajput14/tunning-ai-model/releases/download/v1.0.0/devpilot-demo.mp4">watch the full 88-second 1440×900 HD recording (.mp4)</a> on <a href="https://github.com/omrajput14/tunning-ai-model/releases/tag/v1.0.0">Release v1.0.0</a>.</em>
+</p>
 
 ## Contents
 
