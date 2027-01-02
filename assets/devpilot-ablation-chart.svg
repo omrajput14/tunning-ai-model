@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-label="10-task ablation chart and Colab L4 validation loss curves">
+  <rect x="0" y="0" width="1120" height="340" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+
+  <!-- Left Panel: 10-Task Resolve Rate & Latency -->
+  <rect x="20" y="20" width="530" height="300" rx="10" fill="#161b22" stroke="#21262d"/>
+  <text x="40" y="48" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#f0f6fc">10-Task Benchmark: Resolve Rate (%) &amp; Runtime</text>
+  <text x="40" y="66" font-family="Inter, sans-serif" font-size="11.5" fill="#8b949e">Qwen2.5-Coder-7B-Instruct-4bit · Apple M4 + MCP + Docker + Critic</text>
+
+  <!-- Gridlines Left -->
+  <g stroke="#27272a" stroke-dasharray="3 3">
+    <line x1="64" y1="98" x2="528" y2="98"/>
+    <line x1="64" y1="148" x2="528" y2="148"/>
+    <line x1="64" y1="198" x2="528" y2="198"/>
+    <line x1="64" y1="248" x2="528" y2="248" stroke-dasharray="none" stroke="#30363d"/>
+  </g>
+  <g font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b949e" text-anchor="end">
+    <text x="56" y="102">60%</text>
+    <text x="56" y="152">40%</text>
+    <text x="56" y="202">20%</text>
+    <text x="56" y="252">0%</text>
+  </g>
+
+  <!-- Bars (y=248 is 0%, 60% = 150px height -> 2.5px per %) -->
+  <g font-family="Inter, sans-serif" text-anchor="middle">
+    <!-- PR #5 Base: 40% (100px), 797s -->
+    <rect x="86" y="148" width="54" height="100" rx="6" fill="#64748b"/>
+    <text x="113" y="140" font-size="11.5" font-weight="700" fill="#f0f6fc">40%</text>
+    <text x="113" y="268" font-size="11" font-weight="600" fill="#c9d1d9">PR #5</text>
+    <text x="113" y="284" font-size="10" fill="#8b949e">797s</text>
+
+    <!-- PR #6 Harness: 50% (125px), 674s -->
+    <rect x="176" y="123" width="54" height="125" rx="6" fill="#38bdf8"/>
+    <text x="203" y="115" font-size="11.5" font-weight="700" fill="#38bdf8">50%</text>
+    <text x="203" y="268" font-size="11" font-weight="600" fill="#c9d1d9">PR #6 Base</text>
+    <text x="203" y="284" font-size="10" fill="#8b949e">674s</text>
+
+    <!-- LoRA v1: 50% (125px), 888s -->
+    <rect x="266" y="123" width="54" height="125" rx="6" fill="#a78bfa"/>
+    <text x="293" y="115" font-size="11.5" font-weight="700" fill="#a78bfa">50%</text>
+    <text x="293" y="268" font-size="11" font-weight="600" fill="#c9d1d9">LoRA v1</text>
+    <text x="293" y="284" font-size="10" fill="#8b949e">888s</text>
+
+    <!-- LoRA v2: 40% (100px), 606s -->
+    <rect x="356" y="148" width="54" height="100" rx="6" fill="#34d399"/>
+    <text x="383" y="140" font-size="11.5" font-weight="700" fill="#34d399">40%</text>
+    <text x="383" y="268" font-size="11" font-weight="600" fill="#c9d1d9">LoRA v2</text>
+    <text x="383" y="284" font-size="10" fill="#34d399">606s ★</text>
+
+    <!-- LoRA v3: 40% (100px), 832s -->
+    <rect x="446" y="148" width="54" height="100" rx="6" fill="#fbbf24"/>
+    <text x="473" y="140" font-size="11.5" font-weight="700" fill="#fbbf24">40%</text>
+    <text x="473" y="268" font-size="11" font-weight="600" fill="#c9d1d9">LoRA v3</text>
+    <text x="473" y="284" font-size="10" fill="#8b949e">832s</text>
+  </g>
+  <text x="40" y="306" font-family="Inter, sans-serif" font-size="10.5" fill="#8b949e">★ LoRA v2 achieved lowest latency (606s, -10% vs base) and lowest output tokens (6,834).</text>
+
+  <!-- Right Panel: Colab L4 Validation Loss -->
+  <rect x="570" y="20" width="530" height="300" rx="10" fill="#161b22" stroke="#21262d"/>
+  <text x="590" y="48" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#f0f6fc">Colab L4 QLoRA Validation Loss (300 Steps)</text>
+  <g font-family="Inter, sans-serif" font-size="11" fill="#c9d1d9">
+    <circle cx="595" cy="64" r="4" fill="#a78bfa"/><text x="605" y="68">LoRA v1 (0.816 → 0.464)</text>
+    <circle cx="755" cy="64" r="4" fill="#34d399"/><text x="765" y="68">LoRA v2 (0.770 → 0.478)</text>
+    <circle cx="915" cy="64" r="4" fill="#fbbf24"/><text x="925" y="68">LoRA v3 (0.759 → 0.478)</text>
+  </g>
+
+  <!-- Gridlines Right: loss 0.40 (y=252) to 0.85 (y=96), span=0.45 -> 346.67 px/unit -->
+  <g stroke="#27272a" stroke-dasharray="3 3">
+    <line x1="620" y1="96" x2="1074" y2="96"/>
+    <line x1="620" y1="148" x2="1074" y2="148"/>
+    <line x1="620" y1="200" x2="1074" y2="200"/>
+    <line x1="620" y1="252" x2="1074" y2="252" stroke-dasharray="none" stroke="#30363d"/>
+  </g>
+  <g font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b949e" text-anchor="end">
+    <text x="612" y="100">0.85</text>
+    <text x="612" y="152">0.70</text>
+    <text x="612" y="204">0.55</text>
+    <text x="612" y="256">0.40</text>
+  </g>
+  <!-- X-axis steps 50,100,150,200,250,300 -> x = 640, 725, 810, 895, 980, 1065 -->
+  <g font-family="'JetBrains Mono', monospace" font-size="10" fill="#8b949e" text-anchor="middle">
+    <text x="640" y="272">50</text>
+    <text x="725" y="272">100</text>
+    <text x="810" y="272">150</text>
+    <text x="895" y="272">200</text>
+    <text x="980" y="272">250</text>
+    <text x="1065" y="272">300</text>
+  </g>
+  <text x="850" y="306" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#8b949e">Training steps (effective batch size 8, r=16, bf16 on NVIDIA L4)</text>
+
+  <!-- v1 path: 0.816(107.8), 0.726(139.0), 0.638(169.5), 0.558(197.2), 0.497(218.4), 0.464(229.8) -->
+  <path d="M640,107.8 L725,139.0 L810,169.5 L895,197.2 L980,218.4 L1065,229.8" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/>
+  <g fill="#a78bfa">
+    <circle cx="640" cy="107.8" r="3.8"/><circle cx="725" cy="139.0" r="3.8"/><circle cx="810" cy="169.5" r="3.8"/>
+    <circle cx="895" cy="197.2" r="3.8"/><circle cx="980" cy="218.4" r="3.8"/><circle cx="1065" cy="229.8" r="3.8"/>
+  </g>
+
+  <!-- v2 path: 0.770(123.7), 0.686(152.9), 0.620(175.7), 0.565(194.8), 0.502(216.6), 0.478(225.0) -->
+  <path d="M640,123.7 L725,152.9 L810,175.7 L895,194.8 L980,216.6 L1065,225.0" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+  <g fill="#34d399">
+    <circle cx="640" cy="123.7" r="3.8"/><circle cx="725" cy="152.9" r="3.8"/><circle cx="810" cy="175.7" r="3.8"/>
+    <circle cx="895" cy="194.8" r="3.8"/><circle cx="980" cy="216.6" r="3.8"/><circle cx="1065" cy="225.0" r="3.8"/>
+  </g>
+
+  <!-- v3 path: 0.759(127.5), 0.680(154.9), 0.612(178.5), 0.562(195.8), 0.502(216.6), 0.478(225.0) -->
+  <path d="M640,127.5 L725,154.9 L810,178.5 L895,195.8 L980,216.6 L1065,225.0" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="5 3" stroke-linecap="round"/>
+  <g fill="#fbbf24">
+    <circle cx="640" cy="127.5" r="3.5"/><circle cx="725" cy="154.9" r="3.5"/><circle cx="810" cy="178.5" r="3.5"/>
+    <circle cx="895" cy="195.8" r="3.5"/><circle cx="980" cy="216.6" r="3.5"/><circle cx="1065" cy="225.0" r="3.5"/>
+  </g>
+</svg>

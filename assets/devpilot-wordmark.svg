@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 92" width="420" height="92" role="img" aria-label="DevPilot wordmark">
+  <defs>
+    <linearGradient id="dpGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="50%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#34A853"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="6" width="412" height="80" rx="18" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+  <rect x="26" y="21" width="50" height="50" rx="12" fill="url(#dpGrad)"/>
+  <path d="M40 35 L50 46 L40 57 M53 55 L63 55" fill="none" stroke="#0d1117" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="94" y="56" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="38" font-weight="700" letter-spacing="-0.03em" fill="#f0f6fc">DevPilot</text>
+  <rect x="262" y="30" width="132" height="28" rx="14" fill="#161b22" stroke="#30363d"/>
+  <circle cx="278" cy="44" r="4" fill="#34A853"/>
+  <text x="290" y="48" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5" font-weight="600" fill="#c9d1d9">MCP · MLX · L4</text>
+</svg>

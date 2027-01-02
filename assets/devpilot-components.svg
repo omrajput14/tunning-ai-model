@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 300" width="1120" height="300" role="img" aria-label="DevPilot six system components">
+  <rect x="0" y="0" width="1120" height="300" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="0.05em" fill="#f0f6fc">SIX MODULAR SYSTEM COMPONENTS</text>
+
+  <g font-family="Inter, -apple-system, sans-serif">
+    <!-- Row 1 -->
+    <rect x="26" y="52" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="26" y="52" width="342" height="4" rx="2" fill="#4285F4"/>
+    <text x="44" y="80" font-size="14" font-weight="700" fill="#f0f6fc">1. Context &amp; Localization</text>
+    <text x="44" y="102" font-size="12" fill="#8b949e">Extracts target files from planner output &amp; tracebacks,</text>
+    <text x="44" y="119" font-size="12" fill="#8b949e">injects exact numbered lines, retry git diffs, and</text>
+    <text x="44" y="136" font-size="12" fill="#8b949e">learned lessons (lessons.json) before editing.</text>
+
+    <rect x="389" y="52" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="389" y="52" width="342" height="4" rx="2" fill="#38bdf8"/>
+    <text x="407" y="80" font-size="14" font-weight="700" fill="#f0f6fc">2. MCP Stdio Tool Server</text>
+    <text x="407" y="102" font-size="12" fill="#8b949e">Persistent devpilot-mcp subprocess exposing 6 tools</text>
+    <text x="407" y="119" font-size="12" fill="#8b949e">(list, read, search, replace, write, run_tests) with</text>
+    <text x="407" y="136" font-size="12" fill="#8b949e">dynamic schema discovery and real error propagation.</text>
+
+    <rect x="752" y="52" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="752" y="52" width="342" height="4" rx="2" fill="#34A853"/>
+    <text x="770" y="80" font-size="14" font-weight="700" fill="#f0f6fc">3. AST Syntax Guard &amp; Docker Sandbox</text>
+    <text x="770" y="102" font-size="12" fill="#8b949e">Validates Python edits via ast.parse before writing,</text>
+    <text x="770" y="119" font-size="12" fill="#8b949e">auto-preserves indentation, and runs pytest inside a</text>
+    <text x="770" y="136" font-size="12" fill="#8b949e">network-disabled container (1 GB RAM, 1 CPU).</text>
+
+    <!-- Row 2 -->
+    <rect x="26" y="176" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="26" y="176" width="342" height="4" rx="2" fill="#FBBC04"/>
+    <text x="44" y="204" font-size="14" font-weight="700" fill="#f0f6fc">4. Critic &amp; Experience Reflector</text>
+    <text x="44" y="226" font-size="12" fill="#8b949e">Post-test Critic rejects test-weakening cheats or empty</text>
+    <text x="44" y="243" font-size="12" fill="#8b949e">diffs; Harness²-inspired Reflector distills reusable</text>
+    <text x="44" y="260" font-size="12" fill="#8b949e">lessons across tasks without changing model weights.</text>
+
+    <rect x="389" y="176" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="389" y="176" width="342" height="4" rx="2" fill="#A78BFA"/>
+    <text x="407" y="204" font-size="14" font-weight="700" fill="#f0f6fc">5. QLoRA → Apple Silicon MLX</text>
+    <text x="407" y="226" font-size="12" fill="#8b949e">Leakage-checked SWE-bench train + local trajectories,</text>
+    <text x="407" y="243" font-size="12" fill="#8b949e">Unsloth Colab L4/T4 fine-tuning, and direct 77 MB</text>
+    <text x="407" y="260" font-size="12" fill="#8b949e">PEFT-to-MLX conversion for local Metal inference.</text>
+
+    <rect x="752" y="176" width="342" height="106" rx="10" fill="#161b22" stroke="#30363d"/>
+    <rect x="752" y="176" width="342" height="4" rx="2" fill="#EA4335"/>
+    <text x="770" y="204" font-size="14" font-weight="700" fill="#f0f6fc">6. Evals, GitHub PR CLI &amp; Dashboard</text>
+    <text x="770" y="226" font-size="12" fill="#8b949e">10-task categorized benchmark, SWE-bench Lite JSONL</text>
+    <text x="770" y="243" font-size="12" fill="#8b949e">exporter, GitHub Actions CI, devpilot fix-issue PR</text>
+    <text x="770" y="260" font-size="12" fill="#8b949e">opener, and shadcn/ui telemetry dashboard.</text>
+  </g>
+</svg>
