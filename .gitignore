@@ -13,5 +13,6 @@ data/valid_v3.jsonl
 lessons.json
 adapters/
 models/
+demo/
 *.gguf
 .DS_Store
