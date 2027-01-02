@@ -16,6 +16,7 @@ from typing import Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from devpilot.agent import prompts
+from devpilot.agent.reflector import format_lessons
 from devpilot.config import DEFAULT_TEST_CMD
 from devpilot.tools.registry import TOOL_SCHEMAS, make_dispatcher
 from devpilot.tools.repo import Workspace, workspace_diff
@@ -31,6 +32,8 @@ class AgentState(TypedDict, total=False):
     attempts: int
     tool_steps: int
     attempt_history: list[str]
+    lessons: list[str]
+    conversations: list[dict]
     coder_notes: str
     test_passed: bool
     test_output: str
@@ -138,6 +141,7 @@ def build_graph(
             "attempts": 0,
             "tool_steps": 0,
             "attempt_history": [],
+            "conversations": [],
             "critic_approved": False,
             "critic_feedback": "",
         }
@@ -161,6 +165,9 @@ def build_graph(
         file_context = _format_file_context(ws, localized)
 
         parts = [f"Issue:\n{state['issue']}", f"Plan:\n{state['plan']}"]
+        lessons_text = format_lessons(list(state.get("lessons") or []))
+        if lessons_text:
+            parts.append("Learned lessons from prior tasks:\n" + lessons_text)
         if file_context:
             parts.append(
                 "Relevant files (exact current contents — omit line-number prefixes like '   6 | ' when calling replace_in_file):\n"
@@ -202,11 +209,14 @@ def build_graph(
         if notes.strip():
             summary_bits.append("notes=" + notes.strip().splitlines()[0][:160])
         history.append(" ".join(summary_bits))
+        conversations = list(state.get("conversations") or [])
+        conversations.append({"attempt": attempt, "messages": messages})
 
         return {
             "attempts": attempt,
             "tool_steps": state["tool_steps"] + steps,
             "attempt_history": history,
+            "conversations": conversations,
             "coder_notes": notes,
         }
 

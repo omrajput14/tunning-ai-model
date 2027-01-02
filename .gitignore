@@ -8,6 +8,9 @@ evals/.repo_cache/
 evals/swebench_lite_*.json
 data/train.jsonl
 data/valid.jsonl
+data/train_v3.jsonl
+data/valid_v3.jsonl
+lessons.json
 adapters/
 models/
 *.gguf
