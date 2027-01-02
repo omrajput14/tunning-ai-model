@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install DevPilot
-        run: uv tool install git+https://github.com/omrajput14/tunning-ai-model.git
+        run: uv tool install git+https://github.com/omrajput14/DevPilot.git
 
       - name: Run DevPilot on labeled issue
         env:

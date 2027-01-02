@@ -4,7 +4,7 @@
 </h3>
 
 <p align="center">
-  <a href="https://github.com/omrajput14/tunning-ai-model/actions/workflows/ci.yml"><img src="https://github.com/omrajput14/tunning-ai-model/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/omrajput14/DevPilot/actions/workflows/ci.yml"><img src="https://github.com/omrajput14/DevPilot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="docs/EXPERIMENTS.md"><img src="https://img.shields.io/badge/Docs-Experiments%20%26%20Ablations-4285F4" alt="Experiments"></a>
   <a href="notebooks/finetune_colab.ipynb"><img src="https://img.shields.io/badge/Colab-L4%2FT4%20QLoRA-F9AB00?logo=googlecolab&logoColor=white" alt="Colab"></a>
   <img src="https://img.shields.io/badge/Runtime-Apple%20Silicon%20MLX-0F9D58" alt="Apple Silicon MLX">
@@ -34,13 +34,13 @@ Run `uv run devpilot dashboard` to open the local telemetry UI (dark/light shadc
 </p>
 
 <p align="center">
-  <a href="https://github.com/omrajput14/tunning-ai-model/releases/download/v1.0.0/devpilot-demo.mp4">
+  <a href="https://github.com/omrajput14/DevPilot/releases/download/v1.0.0/devpilot-demo.mp4">
     <img src="assets/devpilot-demo.gif" alt="DevPilot demo showing a live devpilot run fixing examples/buggy_stats over MCP and Docker followed by the four dashboard tabs and theme toggle." width="100%">
   </a>
 </p>
 
 <p align="center">
-  <em>3x-speed walkthrough of <code>devpilot run</code> and the local dashboard — <a href="https://github.com/omrajput14/tunning-ai-model/releases/download/v1.0.0/devpilot-demo.mp4">watch the full 88-second 1440×900 HD recording (.mp4)</a> on <a href="https://github.com/omrajput14/tunning-ai-model/releases/tag/v1.0.0">Release v1.0.0</a>.</em>
+  <em>3x-speed walkthrough of <code>devpilot run</code> and the local dashboard — <a href="https://github.com/omrajput14/DevPilot/releases/download/v1.0.0/devpilot-demo.mp4">watch the full 88-second 1440×900 HD recording (.mp4)</a> on <a href="https://github.com/omrajput14/DevPilot/releases/tag/v1.0.0">Release v1.0.0</a>.</em>
 </p>
 
 ## Contents
