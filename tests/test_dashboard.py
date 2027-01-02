@@ -1,4 +1,4 @@
-"""Unit tests for the Eval & Ablation Dashboard."""
+"""Unit tests for the shadcn/ui-styled Eval & Ablation Dashboard."""
 
 import json
 from pathlib import Path
@@ -29,17 +29,20 @@ def test_load_runs_reads_history_and_merges_local_results(tmp_path):
     runs, curves = load_runs(tmp_path, ROOT / "evals" / "benchmark_history.json")
     ids = [r["id"] for r in runs]
     assert "20261231-224758" in ids
+    assert "20270102-122433" in ids  # LoRA v3
     assert "20270103-010101" in ids
-    assert len(curves) >= 2
+    assert len(curves) == 3
 
 
 def test_render_dashboard_html_and_cli_export(tmp_path):
     runs, curves = load_runs(tmp_path, ROOT / "evals" / "benchmark_history.json")
     page = render_dashboard_html(runs, curves)
-    assert "DevPilot Eval &amp; Ablation Dashboard" in page
-    assert "<svg" in page
-    assert "10-Task Ablation Matrix" in page
-    assert "LoRA v2" in page
+    assert "DevPilot Telemetry" in page
+    assert 'role="tablist"' in page
+    assert 'id="themeToggle"' in page
+    assert 'id="exportJsonBtn"' in page
+    assert "diff-add" in page
+    assert "LoRA v3" in page
 
     export_path = tmp_path / "report.html"
     rc = cli.main([
@@ -49,4 +52,4 @@ def test_render_dashboard_html_and_cli_export(tmp_path):
         "--history", str(ROOT / "evals" / "benchmark_history.json"),
     ])
     assert rc == 0
-    assert export_path.is_file() and export_path.stat().st_size > 2_000
+    assert export_path.is_file() and export_path.stat().st_size > 10_000

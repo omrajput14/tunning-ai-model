@@ -32,6 +32,7 @@ Measured on a 10-task Python bug suite (`evals/tasks.json`) using `Qwen2.5-Coder
 | PR #6: + Syntax guard, clean MCP errors, retry diff | **5/10 (50%)** | 674.41s | 110,768 / 7,619 | — |
 | LoRA v1: Planner + Critic SFT (732 train) | **5/10 (50%)** | 888.02s | 133,695 / 9,253 | 0.816 → **0.464** |
 | LoRA v2: + 170 `coder_edit` SFT (1,053 train) | 4/10 (40%) | **606.07s** | **104,304 / 6,834** | 0.770 → 0.478 |
+| LoRA v3: + 155 multi-turn recovery SFT (1,064 train) | 4/10 (40%) | 831.97s | 150,760 / 10,240 | 0.759 → 0.478 |
 
 ## Setup
 
